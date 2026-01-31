@@ -1,23 +1,24 @@
 ---
-description: Log out from Supermemory and clear saved credentials
+description: Clear saved Mem0 credentials
 allowed-tools: ["Bash"]
 ---
 
-# Logout from Supermemory
+# Clear Mem0 Credentials
 
-Remove saved Supermemory credentials to allow re-authentication.
+Remove saved Mem0 credentials file.
 
 ## Steps
 
 1. Use Bash to remove the credentials file:
    ```bash
-   rm -f ~/.supermemory-claude/credentials.json
+   rm -f ~/.mem0-claude/credentials.json
    ```
 
 2. Confirm to the user:
    ```
-   Successfully logged out from Supermemory.
+   Successfully cleared Mem0 credentials.
 
-   Your credentials have been removed. The next time a Supermemory hook runs,
-   you'll be prompted to log in again via browser.
+   Your credentials have been removed. Set MEM0_API_KEY environment variable
+   to continue using memory features.
+   Get your key at: https://app.mem0.ai/settings/api-keys
    ```

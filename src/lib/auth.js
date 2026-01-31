@@ -1,20 +1,11 @@
-const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { exec } = require('node:child_process');
 
-const authSuccessHtml = require('../templates/auth-success.html');
-const authErrorHtml = require('../templates/auth-error.html');
-
-const SETTINGS_DIR = path.join(os.homedir(), '.supermemory-claude');
+const SETTINGS_DIR = path.join(os.homedir(), '.mem0-claude');
 const CREDENTIALS_FILE = path.join(SETTINGS_DIR, 'credentials.json');
 
-const AUTH_BASE_URL =
-  process.env.SUPERMEMORY_AUTH_URL ||
-  'https://console.supermemory.ai/auth/connect';
-const AUTH_PORT = 19876;
-const AUTH_TIMEOUT = 25000;
+const MEM0_DASHBOARD_URL = 'https://app.mem0.ai/settings/api-keys';
 
 function ensureDir() {
   if (!fs.existsSync(SETTINGS_DIR)) {
@@ -22,16 +13,31 @@ function ensureDir() {
   }
 }
 
+/**
+ * Load API key from environment variable or credentials file
+ * Priority: MEM0_API_KEY env var > credentials.json
+ */
 function loadCredentials() {
+  // Check environment variable first
+  if (process.env.MEM0_API_KEY) {
+    return { apiKey: process.env.MEM0_API_KEY, source: 'env' };
+  }
+
+  // Fall back to credentials file
   try {
     if (fs.existsSync(CREDENTIALS_FILE)) {
       const data = JSON.parse(fs.readFileSync(CREDENTIALS_FILE, 'utf-8'));
-      if (data.apiKey) return data;
+      if (data.apiKey) {
+        return { ...data, source: 'file' };
+      }
     }
   } catch {}
   return null;
 }
 
+/**
+ * Save API key to credentials file (for optional convenience storage)
+ */
 function saveCredentials(apiKey) {
   ensureDir();
   const data = {
@@ -41,6 +47,9 @@ function saveCredentials(apiKey) {
   fs.writeFileSync(CREDENTIALS_FILE, JSON.stringify(data, null, 2));
 }
 
+/**
+ * Remove stored credentials
+ */
 function clearCredentials() {
   try {
     if (fs.existsSync(CREDENTIALS_FILE)) {
@@ -49,69 +58,21 @@ function clearCredentials() {
   } catch {}
 }
 
-function openBrowser(url) {
-  const cmd =
-    process.platform === 'darwin'
-      ? 'open'
-      : process.platform === 'win32'
-        ? 'start'
-        : 'xdg-open';
-  exec(`${cmd} "${url}"`);
-}
-
-function startAuthFlow() {
-  return new Promise((resolve, reject) => {
-    let resolved = false;
-
-    const server = http.createServer((req, res) => {
-      const url = new URL(req.url, `http://localhost:${AUTH_PORT}`);
-
-      if (url.pathname === '/callback') {
-        const apiKey =
-          url.searchParams.get('apikey') || url.searchParams.get('api_key');
-
-        if (apiKey?.startsWith('sm_')) {
-          saveCredentials(apiKey);
-          res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(authSuccessHtml);
-          resolved = true;
-          server.close();
-          resolve(apiKey);
-        } else {
-          res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end(authErrorHtml);
-        }
-      } else {
-        res.writeHead(404);
-        res.end('Not found');
-      }
-    });
-
-    server.listen(AUTH_PORT, '127.0.0.1', () => {
-      const callbackUrl = `http://localhost:${AUTH_PORT}/callback`;
-      const authUrl = `${AUTH_BASE_URL}?callback=${encodeURIComponent(callbackUrl)}&client=claude_code`;
-      openBrowser(authUrl);
-    });
-
-    server.on('error', (err) => {
-      if (!resolved) {
-        reject(new Error(`Failed to start auth server: ${err.message}`));
-      }
-    });
-
-    setTimeout(() => {
-      if (!resolved) {
-        server.close();
-        reject(new Error('AUTH_TIMEOUT'));
-      }
-    }, AUTH_TIMEOUT);
-  });
+/**
+ * Get instructions for setting up API key
+ */
+function getSetupInstructions() {
+  return `Mem0 API key not configured.
+Set: export MEM0_API_KEY="your-key-here"
+Get your key at: ${MEM0_DASHBOARD_URL}`;
 }
 
 module.exports = {
+  SETTINGS_DIR,
   CREDENTIALS_FILE,
+  MEM0_DASHBOARD_URL,
   loadCredentials,
   saveCredentials,
   clearCredentials,
-  startAuthFlow,
+  getSetupInstructions,
 };

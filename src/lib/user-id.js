@@ -18,7 +18,7 @@ function getGitRoot(cwd) {
   }
 }
 
-function getContainerTag(cwd) {
+function getUserId(cwd) {
   const gitRoot = getGitRoot(cwd);
   const basePath = gitRoot || cwd;
   return `claudecode_project_${sha256(basePath)}`;
@@ -30,7 +30,7 @@ function getProjectName(cwd) {
   return basePath.split('/').pop() || 'unknown';
 }
 
-function getUserContainerTag() {
+function getGlobalUserId() {
   try {
     const email = execSync('git config user.email', {
       encoding: 'utf-8',
@@ -45,7 +45,7 @@ function getUserContainerTag() {
 module.exports = {
   sha256,
   getGitRoot,
-  getContainerTag,
+  getUserId,
   getProjectName,
-  getUserContainerTag,
+  getGlobalUserId,
 };

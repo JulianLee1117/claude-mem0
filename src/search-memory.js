@@ -1,6 +1,7 @@
-const { SupermemoryClient } = require('./lib/supermemory-client');
-const { getContainerTag, getProjectName } = require('./lib/container-tag');
+const { Mem0Client } = require('./lib/mem0-client');
+const { getUserId, getProjectName } = require('./lib/user-id');
 const { loadSettings, getApiKey } = require('./lib/settings');
+const { getSetupInstructions } = require('./lib/auth');
 
 async function main() {
   const query = process.argv.slice(2).join(' ');
@@ -18,21 +19,17 @@ async function main() {
   try {
     apiKey = getApiKey(settings);
   } catch {
-    console.log('Supermemory API key not configured.');
-    console.log(
-      'Set SUPERMEMORY_CC_API_KEY environment variable to enable memory search.',
-    );
-    console.log('Get your key at: https://console.supermemory.ai');
+    console.log(getSetupInstructions());
     return;
   }
 
   const cwd = process.cwd();
-  const containerTag = getContainerTag(cwd);
+  const userId = getUserId(cwd);
   const projectName = getProjectName(cwd);
 
   try {
-    const client = new SupermemoryClient(apiKey, containerTag);
-    const result = await client.getProfile(containerTag, query);
+    const client = new Mem0Client(apiKey, userId);
+    const result = await client.getProfile(userId, query);
 
     console.log(`## Memory Search: "${query}"`);
     console.log(`Project: ${projectName}\n`);
@@ -40,12 +37,18 @@ async function main() {
     if (result.profile) {
       if (result.profile.static?.length > 0) {
         console.log('### User Preferences');
-        result.profile.static.forEach((fact) => console.log(`- ${fact}`));
+        result.profile.static.forEach((fact) => {
+          const content = fact.memory || fact.content || fact;
+          console.log(`- ${content}`);
+        });
         console.log('');
       }
       if (result.profile.dynamic?.length > 0) {
         console.log('### Recent Context');
-        result.profile.dynamic.forEach((fact) => console.log(`- ${fact}`));
+        result.profile.dynamic.forEach((fact) => {
+          const content = fact.memory || fact.content || fact;
+          console.log(`- ${content}`);
+        });
         console.log('');
       }
     }
@@ -53,23 +56,21 @@ async function main() {
     if (result.searchResults?.results?.length > 0) {
       console.log('### Relevant Memories');
       result.searchResults.results.forEach((mem, i) => {
-        const similarity = Math.round(mem.similarity * 100);
+        const similarity = Math.round((mem.similarity || 0) * 100);
         const content = mem.memory || mem.content || '';
         console.log(`\n**Memory ${i + 1}** (${similarity}% match)`);
-        if (mem.title) console.log(`*${mem.title}*`);
         console.log(content.slice(0, 500));
       });
     } else {
-      const searchResult = await client.search(query, containerTag, {
+      const searchResult = await client.search(query, userId, {
         limit: 10,
       });
       if (searchResult.results?.length > 0) {
         console.log('### Relevant Memories');
         searchResult.results.forEach((mem, i) => {
-          const similarity = Math.round(mem.similarity * 100);
+          const similarity = Math.round((mem.similarity || 0) * 100);
           const content = mem.memory || mem.content || '';
           console.log(`\n**Memory ${i + 1}** (${similarity}% match)`);
-          if (mem.title) console.log(`*${mem.title}*`);
           console.log(content.slice(0, 500));
         });
       } else {

@@ -1,12 +1,12 @@
 ---
-name: super-search
+name: mem0-search
 description: Search your coding memory. Use when user asks about past work, previous sessions, how something was implemented, what they worked on before, or wants to recall information from earlier sessions.
 allowed-tools: Bash(node:*)
 ---
 
-# Super Search
+# Mem0 Search
 
-Search Supermemory for past coding sessions, decisions, and saved information.
+Search Mem0 for past coding sessions, decisions, and saved information.
 
 ## How to Search
 

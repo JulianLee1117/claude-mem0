@@ -1,7 +1,7 @@
 {
-  "name": "claude-supermemory-dev",
+  "name": "claude-mem0-dev",
   "version": "1.0.0",
-  "description": "Build tools for claude-supermemory plugin",
+  "description": "Build tools for claude-mem0 plugin",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -19,6 +19,6 @@
     "esbuild": "^0.25.0"
   },
   "dependencies": {
-    "supermemory": "^4.0.0"
+    "mem0ai": "^2.2.1"
   }
 }

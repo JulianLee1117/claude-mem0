@@ -1,5 +1,5 @@
 {
-  "description": "Supermemory: Persistent memory for Claude Code",
+  "description": "Mem0: Persistent memory for Claude Code",
   "hooks": {
     "SessionStart": [
       {

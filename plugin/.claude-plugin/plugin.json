@@ -1,9 +1,9 @@
 {
-  "name": "claude-supermemory",
+  "name": "claude-mem0",
   "version": "0.0.1",
-  "description": "Persistent memory across Claude Code sessions using Supermemory",
+  "description": "Persistent memory across Claude Code sessions using Mem0",
   "author": {
-    "name": "Supermemory",
-    "email": "support@supermemory.ai"
+    "name": "Mem0",
+    "email": "support@mem0.ai"
   }
 }

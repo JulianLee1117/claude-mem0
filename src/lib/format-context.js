@@ -22,18 +22,25 @@ function formatRelativeTime(isoTimestamp) {
   }
 }
 
+function getMemoryContent(m) {
+  if (typeof m === 'string') return m;
+  return m?.memory || m?.content || '';
+}
+
 function deduplicateMemories(staticFacts, dynamicFacts, searchResults) {
   const seen = new Set();
 
   const uniqueStatic = staticFacts.filter((m) => {
-    if (seen.has(m)) return false;
-    seen.add(m);
+    const content = getMemoryContent(m);
+    if (!content || seen.has(content)) return false;
+    seen.add(content);
     return true;
   });
 
   const uniqueDynamic = dynamicFacts.filter((m) => {
-    if (seen.has(m)) return false;
-    seen.add(m);
+    const content = getMemoryContent(m);
+    if (!content || seen.has(content)) return false;
+    seen.add(content);
     return true;
   });
 
@@ -82,20 +89,21 @@ function formatContext(
   if (statics.length > 0) {
     sections.push(
       '## User Profile (Persistent)\n' +
-        statics.map((f) => `- ${f}`).join('\n'),
+        statics.map((f) => `- ${getMemoryContent(f)}`).join('\n'),
     );
   }
 
   if (dynamics.length > 0) {
     sections.push(
-      '## Recent Context\n' + dynamics.map((f) => `- ${f}`).join('\n'),
+      '## Recent Context\n' +
+        dynamics.map((f) => `- ${getMemoryContent(f)}`).join('\n'),
     );
   }
 
   if (search.length > 0) {
     const lines = search.map((r) => {
       const memory = r.memory ?? '';
-      const timeStr = r.updatedAt ? formatRelativeTime(r.updatedAt) : '';
+      const timeStr = r.created_at ? formatRelativeTime(r.created_at) : '';
       const pct =
         r.similarity != null ? `[${Math.round(r.similarity * 100)}%]` : '';
       const prefix = timeStr ? `[${timeStr}] ` : '';
@@ -111,7 +119,7 @@ function formatContext(
   const disclaimer =
     "Use these memories naturally when relevant — including indirect connections — but don't force them into every response or make assumptions beyond what's stated.";
 
-  return `<supermemory-context>\n${intro}\n\n${sections.join('\n\n')}\n\n${disclaimer}\n</supermemory-context>`;
+  return `<mem0-context>\n${intro}\n\n${sections.join('\n\n')}\n\n${disclaimer}\n</mem0-context>`;
 }
 
 module.exports = {

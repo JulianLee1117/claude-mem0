@@ -1,17 +1,17 @@
 {
-  "name": "supermemory-plugins",
+  "name": "mem0-plugins",
   "owner": {
-    "name": "Supermemory",
-    "email": "support@supermemory.ai"
+    "name": "Mem0",
+    "email": "support@mem0.ai"
   },
   "plugins": [
     {
-      "name": "claude-supermemory",
+      "name": "claude-mem0",
       "source": "./plugin",
-      "description": "Persistent memory across Claude Code sessions using Supermemory",
+      "description": "Persistent memory across Claude Code sessions using Mem0",
       "version": "0.0.2",
       "author": {
-        "name": "Supermemory"
+        "name": "Mem0"
       }
     }
   ]

@@ -1,5 +1,5 @@
-const { SupermemoryClient } = require('./lib/supermemory-client');
-const { getContainerTag, getProjectName } = require('./lib/container-tag');
+const { Mem0Client } = require('./lib/mem0-client');
+const { getUserId, getProjectName } = require('./lib/user-id');
 const { loadSettings, getApiKey, debugLog } = require('./lib/settings');
 const { readStdin, writeOutput } = require('./lib/stdin');
 const { formatNewEntries } = require('./lib/transcript-formatter');
@@ -37,13 +37,13 @@ async function main() {
       return;
     }
 
-    const client = new SupermemoryClient(apiKey);
-    const containerTag = getContainerTag(cwd);
+    const client = new Mem0Client(apiKey);
+    const userId = getUserId(cwd);
     const projectName = getProjectName(cwd);
 
     await client.addMemory(
       formatted,
-      containerTag,
+      userId,
       {
         type: 'session_turn',
         project: projectName,
@@ -56,12 +56,12 @@ async function main() {
     writeOutput({ continue: true });
   } catch (err) {
     debugLog(settings, 'Error', { error: err.message });
-    console.error(`Supermemory: ${err.message}`);
+    console.error(`Mem0: ${err.message}`);
     writeOutput({ continue: true });
   }
 }
 
 main().catch((err) => {
-  console.error(`Supermemory fatal: ${err.message}`);
+  console.error(`Mem0 fatal: ${err.message}`);
   process.exit(1);
 });

@@ -4,7 +4,7 @@ const os = require('node:os');
 
 const MAX_TOOL_RESULT_LENGTH = 500;
 const SKIP_RESULT_TOOLS = ['Read'];
-const TRACKER_DIR = path.join(os.homedir(), '.supermemory-claude', 'trackers');
+const TRACKER_DIR = path.join(os.homedir(), '.mem0-claude', 'trackers');
 
 let toolUseMap = new Map();
 
@@ -170,7 +170,7 @@ function cleanContent(text) {
 
   return text
     .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-    .replace(/<supermemory-context>[\s\S]*?<\/supermemory-context>/g, '')
+    .replace(/<mem0-context>[\s\S]*?<\/mem0-context>/g, '')
     .trim();
 }
 

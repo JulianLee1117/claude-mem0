@@ -1,16 +1,16 @@
 {
-  "name": "claude-supermemory",
+  "name": "claude-mem0",
   "version": "1.0.0",
-  "description": "Persistent memory for Claude Code using Supermemory",
+  "description": "Persistent memory for Claude Code using Mem0",
   "private": true,
   "engines": {
     "node": ">=18.0.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/supermemoryai/claude-supermemory"
+    "url": "https://github.com/mem0ai/claude-mem0"
   },
-  "keywords": ["claude-code", "plugin", "supermemory", "memory", "ai"],
-  "author": "Supermemory",
+  "keywords": ["claude-code", "plugin", "mem0", "memory", "ai"],
+  "author": "Mem0",
   "license": "MIT"
 }

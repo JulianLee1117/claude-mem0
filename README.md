@@ -1,10 +1,7 @@
-# Claude-Supermemory
+# Claude-Mem0
 
-<img width="1386" height="258" alt="Screenshot 2026-01-28 at 11 34 13 PM" src="https://github.com/user-attachments/assets/a692791a-a054-495a-ab53-45f1071ff26f" />
-
-A Claude Code plugin that gives your AI persistent memory across sessions using [Supermemory](https://supermemory.ai).
+A Claude Code plugin that gives your AI persistent memory across sessions using [Mem0](https://mem0.ai).
 Your agent remembers what you worked on - across sessions, across projects.
-
 
 ## Features
 
@@ -15,29 +12,26 @@ Your agent remembers what you worked on - across sessions, across projects.
 ## Installation
 
 ```bash
-# Add the plugin marketplace
-/plugin marketplace add supermemoryai/claude-supermemory
+# Set your API key first
+export MEM0_API_KEY="your-api-key-here"
 
-# Or from local directory
-/plugin marketplace add /path/to/claude-supermemory
+# Add the plugin marketplace
+/plugin marketplace add /path/to/claude-mem0
 
 # Install the plugin
-/plugin install claude-supermemory
-
-# Set your API key
-export SUPERMEMORY_CC_API_KEY="sm_..."
+/plugin install claude-mem0
 ```
 
-Get your API key at [console.supermemory.ai](https://console.supermemory.ai).
+Get your API key at [app.mem0.ai/settings/api-keys](https://app.mem0.ai/settings/api-keys).
 
 ## How It Works
 
 ### On Session Start
 
-The plugin fetches relevant memories from Supermemory and injects them into Claude's context:
+The plugin fetches relevant memories from Mem0 and injects them into Claude's context:
 
 ```
-<supermemory-context>
+<mem0-context>
 The following is recalled context about the user...
 
 ## User Profile (Persistent)
@@ -47,33 +41,33 @@ The following is recalled context about the user...
 ## Recent Context
 - Working on authentication flow
 
-</supermemory-context>
+</mem0-context>
 ```
 
 ### During Session
 
-Conversation turns are automatically captured on each stop and stored for future context.
+Conversation turns are automatically captured on session end and stored for future context.
 
 ### Skills
 
-**super-search**: When you ask about past work, previous sessions, or want to recall information, the agent automatically searches your memories.
+**mem0-search**: When you ask about past work, previous sessions, or want to recall information, the agent automatically searches your memories.
 
 ## Commands
 
-### /claude-supermemory:index
+### /claude-mem0:index
 
-Index your codebase into Supermemory. Explores project structure, architecture, conventions, and key files.
-
-```
-/claude-supermemory:index
-```
-
-### /claude-supermemory:logout
-
-Log out from Supermemory and clear saved credentials.
+Index your codebase into Mem0. Explores project structure, architecture, conventions, and key files.
 
 ```
-/claude-supermemory:logout
+/claude-mem0:index
+```
+
+### /claude-mem0:logout
+
+Clear saved Mem0 credentials.
+
+```
+/claude-mem0:logout
 ```
 
 ## Configuration
@@ -82,16 +76,16 @@ Log out from Supermemory and clear saved credentials.
 
 ```bash
 # Required
-SUPERMEMORY_CC_API_KEY=sm_...
+MEM0_API_KEY=your-api-key-here
 
 # Optional
-SUPERMEMORY_SKIP_TOOLS=Read,Glob,Grep    # Tools to not capture
-SUPERMEMORY_DEBUG=true                    # Enable debug logging
+MEM0_SKIP_TOOLS=Read,Glob,Grep    # Tools to not capture
+MEM0_DEBUG=true                    # Enable debug logging
 ```
 
 ### Settings File
 
-Create `~/.supermemory-claude/settings.json`:
+Create `~/.mem0-claude/settings.json`:
 
 ```json
 {
@@ -100,6 +94,19 @@ Create `~/.supermemory-claude/settings.json`:
   "maxProfileItems": 5,
   "debug": false
 }
+```
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Build plugin scripts
+npm run build
+
+# Lint
+npm run lint
 ```
 
 ## License

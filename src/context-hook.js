@@ -1,8 +1,8 @@
-const { SupermemoryClient } = require('./lib/supermemory-client');
-const { getContainerTag, getProjectName } = require('./lib/container-tag');
+const { Mem0Client } = require('./lib/mem0-client');
+const { getUserId, getProjectName } = require('./lib/user-id');
 const { loadSettings, getApiKey, debugLog } = require('./lib/settings');
 const { readStdin, writeOutput } = require('./lib/stdin');
-const { startAuthFlow } = require('./lib/auth');
+const { getSetupInstructions } = require('./lib/auth');
 const { formatContext } = require('./lib/format-context');
 
 async function main() {
@@ -11,38 +11,29 @@ async function main() {
   try {
     const input = await readStdin();
     const cwd = input.cwd || process.cwd();
-    const containerTag = getContainerTag(cwd);
+    const userId = getUserId(cwd);
     const projectName = getProjectName(cwd);
 
-    debugLog(settings, 'SessionStart', { cwd, containerTag, projectName });
+    debugLog(settings, 'SessionStart', { cwd, userId, projectName });
 
     let apiKey;
     try {
       apiKey = getApiKey(settings);
     } catch {
-      try {
-        debugLog(settings, 'No API key found, starting browser auth flow');
-        apiKey = await startAuthFlow();
-        debugLog(settings, 'Auth flow completed successfully');
-      } catch (authErr) {
-        const isTimeout = authErr.message === 'AUTH_TIMEOUT';
-        writeOutput({
-          hookSpecificOutput: {
-            hookEventName: 'SessionStart',
-            additionalContext: `<supermemory-status>
-${isTimeout ? 'Authentication timed out. Please complete login in the browser window.' : 'Authentication failed.'}
-If the browser did not open, visit: https://console.supermemory.ai/auth/connect
-Or set SUPERMEMORY_CC_API_KEY environment variable manually.
-</supermemory-status>`,
-          },
-        });
-        return;
-      }
+      writeOutput({
+        hookSpecificOutput: {
+          hookEventName: 'SessionStart',
+          additionalContext: `<mem0-status>
+${getSetupInstructions()}
+</mem0-status>`,
+        },
+      });
+      return;
     }
 
-    const client = new SupermemoryClient(apiKey);
+    const client = new Mem0Client(apiKey, userId);
     const profileResult = await client
-      .getProfile(containerTag, projectName)
+      .getProfile(userId, projectName)
       .catch(() => null);
 
     const additionalContext = formatContext(
@@ -56,10 +47,10 @@ Or set SUPERMEMORY_CC_API_KEY environment variable manually.
       writeOutput({
         hookSpecificOutput: {
           hookEventName: 'SessionStart',
-          additionalContext: `<supermemory-context>
+          additionalContext: `<mem0-context>
 No previous memories found for this project.
 Memories will be saved as you work.
-</supermemory-context>`,
+</mem0-context>`,
         },
       });
       return;
@@ -74,20 +65,20 @@ Memories will be saved as you work.
     });
   } catch (err) {
     debugLog(settings, 'Error', { error: err.message });
-    console.error(`Supermemory: ${err.message}`);
+    console.error(`Mem0: ${err.message}`);
     writeOutput({
       hookSpecificOutput: {
         hookEventName: 'SessionStart',
-        additionalContext: `<supermemory-status>
+        additionalContext: `<mem0-status>
 Failed to load memories: ${err.message}
 Session will continue without memory context.
-</supermemory-status>`,
+</mem0-status>`,
       },
     });
   }
 }
 
 main().catch((err) => {
-  console.error(`Supermemory fatal: ${err.message}`);
+  console.error(`Mem0 fatal: ${err.message}`);
   process.exit(1);
 });

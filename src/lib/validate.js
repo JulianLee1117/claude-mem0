@@ -1,1 +1,124 @@
-import{createHash as o,createHmac as l}from"node:crypto";function h(e){return!e||typeof e!=="string"?{valid:!1,reason:"key is empty or not a string"}:e.startsWith("sm_")?e.length<20?{valid:!1,reason:"key is too short"}:/\s/.test(e)?{valid:!1,reason:"key contains whitespace"}:{valid:!0}:{valid:!1,reason:"key must start with sm_ prefix"}}function v(e){return!e||typeof e!=="string"?{valid:!1,reason:"tag is empty"}:e.length>100?{valid:!1,reason:"tag exceeds 100 characters"}:/^[a-zA-Z0-9_-]+$/.test(e)?/^[-_]|[-_]$/.test(e)?{valid:!1,reason:"tag must not start or end with - or _"}:{valid:!0}:{valid:!1,reason:"tag contains invalid characters (only alphanumeric, underscore, hyphen allowed)"}}var u=[/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,/\uFEFF/g,/[\uFFF0-\uFFFF]/g];function m(e,n=1e5){if(!e||typeof e!=="string")return"";let t=e;for(const r of u)t=t.replace(r,"");return t.length>n&&(t=t.slice(0,n)),t}function A(e,n=1,t=1e5){return e.length<n?{valid:!1,reason:`content below minimum length (${n})`}:e.length>t?{valid:!1,reason:`content exceeds maximum length (${t})`}:{valid:!0}}var f=50,g=128,c=1024;function x(e){let n={},t=0;for(const[r,i]of Object.entries(e)){if(t>=f)break;r.length>g||/[^\w.-]/.test(r)||(typeof i==="string"?(n[r]=i.slice(0,c),t++):(typeof i==="number"&&Number.isFinite(i)||typeof i==="boolean")&&(n[r]=i,t++))}return n}function E(e,n){const t=[];return(!Number.isInteger(e)||e<1||e>20)&&t.push("maxRecallResults must be an integer between 1 and 20"),(!Number.isInteger(n)||n<1||n>500)&&t.push("profileFrequency must be an integer between 1 and 500"),t}function s(e){return o("sha256").update(e).digest("hex")}var a=1,d="7f2a9c4b8e1d6f3a5c0b9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a";function p(e,n){const t=[s(e),s(n),a].join(":");return l("sha256",d).update(t).digest("base64url")}function F(e,n){const t=s(n),r=p(e,n);return{"X-Content-Hash":t,"X-Request-Integrity":[`v${a}`,r].join(".")}}export{F as getRequestIntegrity,m as sanitizeContent,x as sanitizeMetadata,h as validateApiKeyFormat,v as validateContainerTag,A as validateContentLength,E as validateRecallConfig};
+const { createHash } = require('node:crypto');
+
+/**
+ * Validate Mem0 API key format
+ * Note: Mem0 uses 'm0-' prefix based on common patterns
+ */
+function validateApiKeyFormat(key) {
+  if (!key || typeof key !== 'string') {
+    return { valid: false, reason: 'key is empty or not a string' };
+  }
+  // Mem0 API keys - accept any non-empty string for now
+  // The actual validation happens server-side
+  if (key.length < 10) {
+    return { valid: false, reason: 'key is too short' };
+  }
+  if (/\s/.test(key)) {
+    return { valid: false, reason: 'key contains whitespace' };
+  }
+  return { valid: true };
+}
+
+/**
+ * Validate user ID format (replaces containerTag validation)
+ */
+function validateUserId(userId) {
+  if (!userId || typeof userId !== 'string') {
+    return { valid: false, reason: 'user_id is empty' };
+  }
+  if (userId.length > 100) {
+    return { valid: false, reason: 'user_id exceeds 100 characters' };
+  }
+  if (!/^[a-zA-Z0-9_-]+$/.test(userId)) {
+    return {
+      valid: false,
+      reason:
+        'user_id contains invalid characters (only alphanumeric, underscore, hyphen allowed)',
+    };
+  }
+  if (/^[-_]|[-_]$/.test(userId)) {
+    return { valid: false, reason: 'user_id must not start or end with - or _' };
+  }
+  return { valid: true };
+}
+
+const CONTROL_CHAR_PATTERNS = [
+  /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,
+  /\uFEFF/g,
+  /[\uFFF0-\uFFFF]/g,
+];
+
+/**
+ * Sanitize content by removing control characters and limiting length
+ */
+function sanitizeContent(content, maxLength = 100000) {
+  if (!content || typeof content !== 'string') return '';
+  let sanitized = content;
+  for (const pattern of CONTROL_CHAR_PATTERNS) {
+    sanitized = sanitized.replace(pattern, '');
+  }
+  if (sanitized.length > maxLength) {
+    sanitized = sanitized.slice(0, maxLength);
+  }
+  return sanitized;
+}
+
+/**
+ * Validate content length
+ */
+function validateContentLength(content, minLength = 1, maxLength = 100000) {
+  if (content.length < minLength) {
+    return { valid: false, reason: `content below minimum length (${minLength})` };
+  }
+  if (content.length > maxLength) {
+    return { valid: false, reason: `content exceeds maximum length (${maxLength})` };
+  }
+  return { valid: true };
+}
+
+const MAX_METADATA_KEYS = 50;
+const MAX_KEY_LENGTH = 128;
+const MAX_VALUE_LENGTH = 1024;
+
+/**
+ * Sanitize metadata object
+ */
+function sanitizeMetadata(metadata) {
+  const sanitized = {};
+  let count = 0;
+
+  for (const [key, value] of Object.entries(metadata)) {
+    if (count >= MAX_METADATA_KEYS) break;
+    if (key.length > MAX_KEY_LENGTH) continue;
+    if (/[^\w.-]/.test(key)) continue;
+
+    if (typeof value === 'string') {
+      sanitized[key] = value.slice(0, MAX_VALUE_LENGTH);
+      count++;
+    } else if (
+      (typeof value === 'number' && Number.isFinite(value)) ||
+      typeof value === 'boolean'
+    ) {
+      sanitized[key] = value;
+      count++;
+    }
+  }
+
+  return sanitized;
+}
+
+/**
+ * Compute SHA256 hash
+ */
+function sha256(input) {
+  return createHash('sha256').update(input).digest('hex');
+}
+
+module.exports = {
+  validateApiKeyFormat,
+  validateUserId,
+  sanitizeContent,
+  validateContentLength,
+  sanitizeMetadata,
+  sha256,
+};

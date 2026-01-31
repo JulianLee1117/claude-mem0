@@ -1,6 +1,7 @@
-const { SupermemoryClient } = require('./lib/supermemory-client');
-const { getContainerTag, getProjectName } = require('./lib/container-tag');
+const { Mem0Client } = require('./lib/mem0-client');
+const { getUserId, getProjectName } = require('./lib/user-id');
 const { loadSettings, getApiKey } = require('./lib/settings');
+const { getSetupInstructions } = require('./lib/auth');
 
 async function main() {
   const content = process.argv.slice(2).join(' ');
@@ -18,18 +19,17 @@ async function main() {
   try {
     apiKey = getApiKey(settings);
   } catch {
-    console.log('Supermemory API key not configured.');
-    console.log('Set SUPERMEMORY_CC_API_KEY environment variable.');
+    console.log(getSetupInstructions());
     return;
   }
 
   const cwd = process.cwd();
-  const containerTag = getContainerTag(cwd);
+  const userId = getUserId(cwd);
   const projectName = getProjectName(cwd);
 
   try {
-    const client = new SupermemoryClient(apiKey, containerTag);
-    const result = await client.addMemory(content, containerTag, {
+    const client = new Mem0Client(apiKey, userId);
+    const result = await client.addMemory(content, userId, {
       type: 'manual',
       project: projectName,
       timestamp: new Date().toISOString(),
